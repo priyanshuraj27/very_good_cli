@@ -1577,7 +1577,7 @@ void main() {
             contains('All tests passed!'),
           ]),
         );
-        expect(testRunnerArgs, equals(['--coverage']));
+        expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
       });
 
       test('runs flutter tests w/coverage', () async {
@@ -1763,7 +1763,7 @@ void main() {
             contains('All tests passed!'),
           ]),
         );
-        expect(testRunnerArgs, equals(['--coverage']));
+        expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
       });
 
       test('runs tests w/coverage + min-coverage 100 (fail)', () async {
@@ -1810,7 +1810,7 @@ void main() {
           ]),
         );
         expect(stderrLogs, isEmpty);
-        expect(testRunnerArgs, equals(['--coverage']));
+        expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
       });
 
       group('when the test runner left no coverage behind', () {
@@ -1965,7 +1965,7 @@ void main() {
             ]),
           );
           expect(stderrLogs, isEmpty);
-          expect(testRunnerArgs, equals(['--coverage']));
+          expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
         },
       );
 
@@ -2025,7 +2025,10 @@ void main() {
             contains('All tests passed!'),
           ]),
         );
-        expect(testRunnerArgs, equals(['--coverage', '--coverage']));
+        expect(
+          testRunnerArgs,
+          equals(['--coverage', '--no-dds', '--coverage', '--no-dds']),
+        );
       });
 
       test('runs tests w/coverage + min-coverage 100 + recursive (fail)', () async {
@@ -2092,7 +2095,10 @@ void main() {
           ]),
         );
         expect(stderrLogs, isEmpty);
-        expect(testRunnerArgs, equals(['--coverage', '--coverage']));
+        expect(
+          testRunnerArgs,
+          equals(['--coverage', '--no-dds', '--coverage', '--no-dds']),
+        );
       });
 
       test('passes shard vars to the generator', () async {
@@ -2856,7 +2862,7 @@ void main() {
               contains('All tests passed!'),
             ]),
           );
-          expect(testRunnerArgs, equals(['--coverage']));
+          expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
         });
 
         test(
@@ -2932,7 +2938,7 @@ void main() {
             ),
             completion(equals([ExitCode.success.code])),
           );
-          expect(testRunnerArgs, equals(['--coverage']));
+          expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
         });
 
         test(
