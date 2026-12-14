@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.8.1](https://github.com/VeryGoodOpenSource/very_good_cli/compare/v1.8.0...v1.8.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* report pubspec.lock entries that cannot be parsed instead of skipping them ([#1858](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1858)) ([2b502b1](https://github.com/VeryGoodOpenSource/very_good_cli/commit/2b502b16ce855af0ed53f57653b74af52fc48197))
+* **test:** update very_good_test_runner to 0.6.0 ([#1868](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1868)) ([8a09c5c](https://github.com/VeryGoodOpenSource/very_good_cli/commit/8a09c5cf151618e6ef043a413cd5a7a250ca8ec3))
+
+
+### Refactors
+
+* delete the comments of the repository ([#1857](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1857)) ([4c8c1fc](https://github.com/VeryGoodOpenSource/very_good_cli/commit/4c8c1fc4eee21b26998a1b779ece78804437d901))
+* make the TestEvent extension unnamed ([#1872](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1872)) ([5cc7a78](https://github.com/VeryGoodOpenSource/very_good_cli/commit/5cc7a780c90d266b0bbf7efaa32baf9abd5de068))
+
+
+### Miscellaneous Chores
+
+* **site:** 1.4.0 ([#1833](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1833)) ([2f0241a](https://github.com/VeryGoodOpenSource/very_good_cli/commit/2f0241ac0f5845dd68f2675f46cecce9f2d06576))
+
 ## [1.8.0](https://github.com/VeryGoodOpenSource/very_good_cli/compare/v1.7.0...v1.8.0) (2026-12-07)
 
 
