@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.4.1](https://github.com/VeryGoodOpenSource/very_good_cli/compare/site-v1.4.0...site-v1.4.1) (2026-12-14)
+
+
+### Refactors
+
+* delete the comments of the repository ([#1857](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1857)) ([4c8c1fc](https://github.com/VeryGoodOpenSource/very_good_cli/commit/4c8c1fc4eee21b26998a1b779ece78804437d901))
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump eslint-plugin-jest in /site ([#1876](https://github.com/VeryGoodOpenSource/very_good_cli/issues/1876)) ([1f199df](https://github.com/VeryGoodOpenSource/very_good_cli/commit/1f199df451c53acf3d00d5af27f17d6c56023b23))
+
 ## [1.4.0](https://github.com/VeryGoodOpenSource/very_good_cli/compare/site-v1.3.0...site-v1.4.0) (2026-12-07)
 
 
