@@ -1,12 +1,3 @@
-/// Collapses a package's test files into one generated entrypoint,
-/// `test/.test_optimizer.dart`, so the runner pays for a single VM start and
-/// compilation instead of one per file.
-///
-/// The entrypoint is a build artifact, written before the run and deleted
-/// after it. Results come back attributed to it, which
-/// [TestOptimization.resolveReport] undoes before a user sees them.
-library;
-
 import 'dart:math';
 
 import 'package:glob/glob.dart';
@@ -42,8 +33,6 @@ class const InvalidOptimizationGlob(super.message) extends FormatException {
 }
 
 extension on String {
-  /// Compiles a single exclusion glob, matched in [p.posix] because test paths
-  /// are always POSIX.
   Glob get toGlob {
     if (trim().isEmpty) {
       throw const InvalidOptimizationGlob(
@@ -179,12 +168,6 @@ class const TestOptimizer._(
     ];
   }
 
-  /// Moves every test matching [_exclusions] out of `vars['tests']` and into
-  /// `vars['notOptimizedTests']`, so it runs as its own suite.
-  ///
-  /// [vars] comes from `bricks/test_optimizer/hooks/lib/pre_gen.dart`, which
-  /// keeps the two lists disjoint. Globs are recursive and match each test's
-  /// package relative POSIX path.
   Map<String, dynamic> _exclude(Map<String, dynamic> vars) {
     final tests = vars['tests'] as List<dynamic>?;
     if (_exclusions.isEmpty || tests == null) return vars;
@@ -245,7 +228,6 @@ class const TestOptimization._(
     return [
       if (_hasOptimizedTests || serialTests.isEmpty)
         for (final bundle in bundles) p.join('test', bundle),
-      // The hook emits POSIX paths; keep the argument native.
       for (final test in serialTests)
         p.joinAll(['test', ...p.posix.split(test)]),
     ];
@@ -282,9 +264,7 @@ class const TestOptimization._(
     for (final name in bundles) {
       try {
         await File(p.join(root, 'test', name)).delete();
-      } on FileSystemException {
-        // The bundle is already gone, or cannot be removed.
-      }
+      } on FileSystemException catch (_) {}
     }
   }
 }
