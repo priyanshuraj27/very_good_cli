@@ -188,10 +188,13 @@ bool _isPubspec(FileSystemEntity entity) {
   return p.basename(entity.path) == 'pubspec.yaml';
 }
 
+/// Whether [entity] sits under one of the [_ignoredDirectories].
+bool _isInIgnoredDirectory(FileSystemEntity entity) =>
+    p.split(entity.path).any(_ignoredDirectories.contains);
+
 extension on Set<String> {
   bool excludes(FileSystemEntity entity) =>
-      p.split(entity.path).any(_ignoredDirectories.contains) ||
-      ignores(entity.path);
+      _isInIgnoredDirectory(entity) || ignores(entity.path);
 
   /// Whether a segment of [path] is one of these values, or [path] matches
   /// one of them as a glob.

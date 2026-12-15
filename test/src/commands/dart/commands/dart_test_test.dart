@@ -319,6 +319,17 @@ void main() {
       ).called(1);
     });
 
+    test('exits with usage code when passing --ignore without '
+        '--recursive or --workspace', () async {
+      when<dynamic>(() => argResults['ignore']).thenReturn(['example']);
+
+      final result = await testCommand.run();
+
+      expect(result, equals(ExitCode.usage.code));
+      verify(() => logger.err('--ignore requires --recursive or --workspace.'))
+          .called(1);
+    });
+
     test(
       'exits with usage code when targeting test files with --workspace',
       () async {

@@ -515,11 +515,13 @@ class TestCommand({
     final targetPath = path.normalize(Directory.current.absolute.path);
     final recursive = _argResults['recursive'] as bool;
     final workspace = _argResults['workspace'] as bool;
+    final ignore = (_argResults['ignore'] as List<String>).toSet();
 
     final targetError = TestCLIRunner.validateTarget(
       targetPath: targetPath,
       recursive: recursive,
       workspace: workspace,
+      ignore: ignore,
       rest: _argResults.rest,
       testType: TestRunType.flutter,
       logger: _logger,
@@ -546,13 +548,19 @@ class TestCommand({
       return ExitCode.usage.code;
     }
 
-    return await _runTests(options, recursive: recursive, workspace: workspace);
+    return await _runTests(
+      options,
+      recursive: recursive,
+      workspace: workspace,
+      ignore: ignore,
+    );
   }
 
   Future<int> _runTests(
     FlutterTestOptions options, {
     required bool recursive,
     required bool workspace,
+    required Set<String> ignore,
   }) {
     return TestCLIRunner.exitCodeOf(
       () => _flutterTest(
@@ -560,7 +568,7 @@ class TestCommand({
         excludeOptimization: options.excludeOptimization,
         recursive: recursive,
         workspace: workspace,
-        ignore: (_argResults['ignore'] as List<String>).toSet(),
+        ignore: ignore,
         logger: _logger,
         stdout: _logger.write,
         stderr: _logger.err,

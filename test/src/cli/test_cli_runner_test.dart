@@ -68,11 +68,13 @@ void main() {
         bool recursive = false,
         bool workspace = false,
         List<String> rest = const [],
+        Set<String> ignore = const {},
       }) => TestCLIRunner.validateTarget(
         targetPath: targetDirectory.path,
         recursive: recursive,
         workspace: workspace,
         rest: rest,
+        ignore: ignore,
         testType: TestRunType.dart,
         logger: logger,
       );
@@ -137,6 +139,26 @@ void main() {
         );
         verify(() => logger.err('Cannot combine --recursive with --workspace.'))
             .called(1);
+      });
+
+      test('rejects --ignore without --recursive or --workspace', () {
+        File(p.join(targetDirectory.path, 'pubspec.yaml')).createSync();
+
+        expect(
+          validateTarget(ignore: {'example'}),
+          equals(ExitCode.usage.code),
+        );
+        verify(
+          () => logger.err('--ignore requires --recursive or --workspace.'),
+        ).called(1);
+      });
+
+      test('lets --ignore go with --recursive or --workspace', () {
+        File(p.join(targetDirectory.path, 'pubspec.yaml')).createSync();
+
+        expect(validateTarget(recursive: true, ignore: {'example'}), isNull);
+        expect(validateTarget(workspace: true, ignore: {'example'}), isNull);
+        verifyNever(() => logger.err(any()));
       });
 
       test('rejects a directory without a pubspec', () {
@@ -407,7 +429,7 @@ void main() {
         });
       }
 
-      group('workspace', () {
+      group('multiple packages', () {
         late Directory rootDirectory;
         late List<String> startedPackages;
 
@@ -572,6 +594,49 @@ void main() {
                   ),
             ),
             throwsA(isA<ProcessException>()),
+          );
+          expect(startedPackages, isEmpty);
+        });
+
+        test('leaves out the ignored nested packages', () async {
+          final root = createPackage('app');
+          final members = [
+            for (final name in ['first', 'second', 'third'])
+              createPackage(p.join('app', 'packages', name)),
+          ];
+          createPackage(p.join('app', 'build', 'generated'));
+
+          final results = await TestCLIRunner.test(
+            cwd: root.path,
+            recursive: true,
+            ignore: {'second', 'packages/th*'},
+            logger: logger,
+            testType: TestRunType.dart,
+            overrideTestRunner: runner,
+            stdout: stdoutLogs.add,
+            stderr: stderrLogs.add,
+          );
+
+          expect(
+            results,
+            equals([ExitCode.success.code, ExitCode.success.code]),
+          );
+          expect(
+            startedPackages.map(p.normalize),
+            equals([p.normalize(root.path), p.normalize(members.first.path)]),
+          );
+        });
+
+        test('fails when no package is nested under the directory', () async {
+          await expectLater(
+            TestCLIRunner.test(
+              cwd: rootDirectory.path,
+              recursive: true,
+              logger: logger,
+              testType: TestRunType.dart,
+              overrideTestRunner: runner,
+            ),
+            throwsA(isA<PubspecNotFound>()),
           );
           expect(startedPackages, isEmpty);
         });

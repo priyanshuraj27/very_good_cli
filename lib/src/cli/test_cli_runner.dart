@@ -129,7 +129,8 @@ class TestCLIRunner {
   ///
   /// Logs the problem and returns the exit code to stop with, or returns
   /// `null` when the run can proceed. [rest] are the positional arguments of
-  /// the command and [testType] names the project in the messages.
+  /// the command, [ignore] the packages passed to `--ignore` and [testType]
+  /// names the project in the messages.
   static int? validateTarget({
     required String targetPath,
     required bool recursive,
@@ -137,9 +138,15 @@ class TestCLIRunner {
     required List<String> rest,
     required TestRunType testType,
     required Logger logger,
+    Set<String> ignore = const {},
   }) {
     if (recursive && workspace) {
       logger.err('Cannot combine --recursive with --workspace.');
+      return ExitCode.usage.code;
+    }
+
+    if (ignore.isNotEmpty && !recursive && !workspace) {
+      logger.err('--ignore requires --recursive or --workspace.');
       return ExitCode.usage.code;
     }
 
@@ -229,12 +236,41 @@ This command should be run from the root of your ${testType.projectKind} project
       );
     }
 
+    if (recursive) {
+      return await _runSequentially(
+        _nestedPackages(cwd, ignore: ignore),
+        cmd: testPackage,
+      );
+    }
+
     return await _runCommand<int>(
       cmd: testPackage,
       cwd: cwd,
       ignore: ignore,
-      recursive: recursive,
+      recursive: false,
     );
+  }
+
+  /// The directories of the packages nested under [cwd], [cwd] included,
+  /// without the ones [ignore] leaves out.
+  ///
+  /// Like the `--workspace` packages, each one is matched against [ignore] by
+  /// its path relative to [cwd].
+  static List<String> _nestedPackages(
+    String cwd, {
+    required Set<String> ignore,
+  }) {
+    final pubspecs = _Cmd.sortedPubspecs(
+      cwd: cwd,
+      where: (entity) =>
+          _isPubspec(entity) &&
+          !_isInIgnoredDirectory(entity) &&
+          !ignore.ignores(p.relative(entity.parent.path, from: cwd)),
+    );
+
+    if (pubspecs.isEmpty) throw PubspecNotFound();
+
+    return [for (final pubspec in pubspecs) pubspec.parent.path];
   }
 
   static Future<int> _testPackage({

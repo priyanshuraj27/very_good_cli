@@ -77,7 +77,7 @@ very_good test --workspace
 
 `--workspace` cannot be combined with `--recursive`, and cannot target specific test files.
 
-To leave packages out of a `--workspace` or `--recursive` run, pass `--ignore` with a directory name or a glob of the package path. It can be passed multiple times.
+To leave packages out of a `--workspace` or `--recursive` run, pass `--ignore` with a directory name or a glob of the package path, relative to the current directory. It can be passed multiple times, and requires one of the two flags.
 
 ```sh
 # Test every package of the workspace except the example apps
