@@ -200,11 +200,6 @@ class Flutter {
   }
 }
 
-/// Ensures all git dependencies are reachable for the pubspec
-/// located in the [cwd].
-///
-/// If any git dependencies are unreachable,
-/// an [UnreachableGitDependency] is thrown.
 Future<void> _verifyGitDependencies(
   String cwd, {
   required Logger logger,
@@ -234,7 +229,6 @@ Future<void> _verifyGitDependencies(
   );
 }
 
-/// Run a command on directories with a `pubspec.yaml`.
 Future<List<T>> _runCommand<T>({
   required Future<T> Function(String cwd) cmd,
   required String cwd,
@@ -269,17 +263,12 @@ List<String> _pubspecDirectories({
   return [for (final pubspec in pubspecs) pubspec.parent.path];
 }
 
-/// Runs [cmd] on each of the package [directories], one after the other.
 Future<List<T>> _runSequentially<T>(
   Iterable<String> directories, {
   required Future<T> Function(String cwd) cmd,
 }) async {
   final results = <T>[];
   for (final directory in directories) {
-    // If a signal (such as the MCP server's wall-clock budget) tore down a
-    // prior package's test subprocess, don't start another one — the signal
-    // is sticky, so a late listener on the broadcast stream would never see
-    // the event anyway.
     if (ProcessSignalOverrides.current?.isSigintEmitted ?? false) break;
     results.add(await cmd(directory));
   }

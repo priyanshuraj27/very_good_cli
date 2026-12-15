@@ -295,7 +295,6 @@ void main() {
         };
       }
 
-      /// Leaves behind the json coverage `dart test --coverage` writes.
       void writeDartCoverage(String packageRoot) =>
           File(p.join(packageRoot, 'coverage', 'test', 'a_test.dart.vm.json'))
             ..createSync(recursive: true)
@@ -456,8 +455,6 @@ void main() {
         test('runs the tests of the workspace packages only', () async {
           final workspaceRoot = createPackage('app');
           final member = createPackage(p.join('app', 'packages', 'member'));
-          // A nested copy of the project, such as a git worktree: it has a
-          // pubspec.yaml but it is not a member of the workspace.
           createPackage(p.join('app', '.worktrees', 'feature'));
 
           final commands = <List<String>>[];
@@ -886,14 +883,9 @@ void main() {
               if (workingDirectory != null) {
                 startedPackages.add(workingDirectory);
               }
-              // Fire SIGINT once the first package has subscribed. A
-              // broadcast [sigintWatch] delivers it to the live subscription;
-              // the sticky [isSigintEmitted] flag then stops the loop from
-              // starting the second package.
               Timer.run(() {
                 ProcessSignalOverrides.current?.addSIGINT();
               });
-              // Never emits; the SIGINT handler is what tears the run down.
               return StreamController<TestEvent>().stream;
             }
 
@@ -921,11 +913,6 @@ void main() {
         test(
           'does not throw when subscribing to sigintWatch across packages',
           () async {
-            // Prior to broadcasting [sigintWatch], a second package's
-            // subscription on the single-subscription controller threw
-            // "Bad state: Stream has already been listened to." The test
-            // exercises the two-subscription path through the real
-            // [TestCLIRunner] to lock the fix in.
             final streamController = StreamController<ProcessSignal>();
             await ProcessSignalOverrides.runZoned(() async {
               final rootDirectory = Directory.systemTemp.createTempSync();
@@ -970,13 +957,6 @@ void main() {
 
         test('does not spawn the test runner when SIGINT fires before '
             '_testCommand subscribes', () async {
-          // The broadcast [sigintWatch] does not replay events to late
-          // listeners, so a SIGINT fired while [_testPackage] awaited
-          // [coverageReport.clean] or [optimizer.apply] would be dropped
-          // and the test subprocess would start and never be signalled.
-          // Fire SIGINT from inside the preGen stub — which runs during
-          // [optimizer.apply], before [_testCommand] subscribes — and prove
-          // the runner is never asked for its stream.
           final streamController = StreamController<ProcessSignal>();
           await ProcessSignalOverrides.runZoned(() async {
             final tempDirectory = Directory.systemTemp.createTempSync();
@@ -1878,7 +1858,7 @@ void main() {
             contains('All tests passed!'),
           ]),
         );
-        expect(testRunnerArgs, equals(['--coverage']));
+        expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
       });
 
       test('runs flutter tests w/coverage', () async {
@@ -2064,7 +2044,7 @@ void main() {
             contains('All tests passed!'),
           ]),
         );
-        expect(testRunnerArgs, equals(['--coverage']));
+        expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
       });
 
       test('runs tests w/coverage + min-coverage 100 (fail)', () async {
@@ -2111,7 +2091,7 @@ void main() {
           ]),
         );
         expect(stderrLogs, isEmpty);
-        expect(testRunnerArgs, equals(['--coverage']));
+        expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
       });
 
       group('when the test runner left no coverage behind', () {
@@ -2266,7 +2246,7 @@ void main() {
             ]),
           );
           expect(stderrLogs, isEmpty);
-          expect(testRunnerArgs, equals(['--coverage']));
+          expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
         },
       );
 
@@ -2326,7 +2306,10 @@ void main() {
             contains('All tests passed!'),
           ]),
         );
-        expect(testRunnerArgs, equals(['--coverage', '--coverage']));
+        expect(
+          testRunnerArgs,
+          equals(['--coverage', '--no-dds', '--coverage', '--no-dds']),
+        );
       });
 
       test('runs tests w/coverage + min-coverage 100 + recursive (fail)', () async {
@@ -2393,7 +2376,10 @@ void main() {
           ]),
         );
         expect(stderrLogs, isEmpty);
-        expect(testRunnerArgs, equals(['--coverage', '--coverage']));
+        expect(
+          testRunnerArgs,
+          equals(['--coverage', '--no-dds', '--coverage', '--no-dds']),
+        );
       });
 
       test('passes shard vars to the generator', () async {
@@ -2609,8 +2595,6 @@ void main() {
       );
 
       group('when no tests ran', () {
-        // The exit code of `dart test` and `flutter test` when every test was
-        // filtered out, for example by `--exclude-tags`.
         const noTestsRanExitCode = 79;
 
         late Directory tempDirectory;
@@ -3159,7 +3143,7 @@ void main() {
               contains('All tests passed!'),
             ]),
           );
-          expect(testRunnerArgs, equals(['--coverage']));
+          expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
         });
 
         test(
@@ -3235,7 +3219,7 @@ void main() {
             ),
             completion(equals([ExitCode.success.code])),
           );
-          expect(testRunnerArgs, equals(['--coverage']));
+          expect(testRunnerArgs, equals(['--coverage', '--no-dds']));
         });
 
         test(
@@ -3258,8 +3242,6 @@ void main() {
               p.join(tempDirectory.path, 'coverage', 'lcov.info'),
             );
 
-            // Use flutter test type because it doesn't overwrite the LCOV file
-            // (unlike dart test which uses formatLcov to generate it)
             await expectLater(
               TestCLIRunner.test(
                 testType: TestRunType.flutter,
@@ -3275,8 +3257,6 @@ void main() {
                     const ExitTestEvent(exitCode: 0, time: 0),
                   ]),
                   onStart: () {
-                    // Create LCOV file with coverage for tested.dart
-                    // This ensures the path comparison in line 349 is exercised
                     lcovFile
                       ..createSync(recursive: true)
                       ..writeAsStringSync(
@@ -3292,18 +3272,12 @@ void main() {
               completion(equals([ExitCode.success.code])),
             );
 
-            // Verify LCOV file was enhanced with untested files
             expect(lcovFile.existsSync(), isTrue);
             final content = lcovFile.readAsStringSync();
             expect(content, contains('SF:lib/tested.dart'));
-            // Verify tested file was correctly identified as covered
-            // (should have DA:1,1 from original LCOV, not DA:1,0 from enhance)
             expect(content, contains('DA:1,1'));
-            // Verify untested file was added to coverage
             expect(content, contains('SF:lib/untested.dart'));
-            // Verify untested file has DA:1,0 (uncovered)
             expect(content, contains('DA:1,0'));
-            // Verify untested file has LF and LH summary lines
             expect(content, contains('LF:1'));
             expect(content, contains('LH:0'));
           },
